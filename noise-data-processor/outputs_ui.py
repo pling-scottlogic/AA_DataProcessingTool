@@ -484,7 +484,7 @@ def export_excel(data, metadata, tables, config):
     ])
 
     # Read template
-    file_template = "OutputExcelTemplate_v09_20200922.xlsm"
+    file_template = "../data/OutputExcelTemplate_v09_20200922.xlsm"
     wb = load_workbook(file_template, keep_vba=True)
 
     # Write full data
