@@ -89,6 +89,13 @@ def resample_noise(data, args):
     # Count missing samples
     freq_in, freq_out = data.index.freq, resamp_idx.freq
 
+    # TODO:
+    # data.index.freq returning None because of additional bottom rows w/o time info
+    # Possible workaround:
+    #   freq_in = pd.infer_freq(data.iloc[:-2].index)
+    # Assumes bottom 2 rows are problematic
+    # Problem comes from initial reading of csv file - empty rows at the bottom are not dropped
+
     if freq_in == BusinessHour():
         freq_in = Hour()
     if freq_out == BusinessHour():

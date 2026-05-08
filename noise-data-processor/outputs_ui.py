@@ -118,11 +118,11 @@ def daily_table(data, f_weight, max_remove, lmax_override=None):
 
     # Set up aggregation method by column
     cols_out = {
-        'Day': 'count',
-        'Period': 'count',
-        'Start_Time': 'mode',
-        'End_Time': 'mode',
-        leq: 'mean',
+        'Day': ['count'],
+        'Period': ['count'],
+        'Start_Time': ['mode'],
+        'End_Time': ['mode'],
+        leq: ['mean'],
     }
 
     if lmax in df.columns:
@@ -143,7 +143,7 @@ def daily_table(data, f_weight, max_remove, lmax_override=None):
     df_out = df_out.sort_values('Start_Time')
 
     # Re-format days/times
-    df_out['Day'] = df_out.index.weekday_name
+    df_out['Day'] = df_out.index.day_name()
     df_out['Start_Time'] = df_out['Start_Time'].dt.strftime('%H:%M')
     df_out['End_Time'] = df_out['End_Time'].dt.strftime('%H:%M')
 
@@ -172,6 +172,7 @@ def daily_table(data, f_weight, max_remove, lmax_override=None):
 
         f = f.replace('Flag_', '')
 
+        # broken: can no longer mix aggregation functions (mean/mode etc)?
         df_mean.loc[i] = df_tmp[df_tmp['Period'] == f].agg(cols_out).loc[0]
         df_max.loc[i] = df_tmp[df_tmp['Period'] == f].agg(cols_out_max).loc[0]
         df_mode.loc[i] = df_tmp[df_tmp['Period'] == f].round().agg(cols_out_mode).min()
@@ -245,13 +246,15 @@ def daily_table(data, f_weight, max_remove, lmax_override=None):
     ]
 
     # Add one sample to End Time column (assumes fixed sample rate)
-    for i, t in enumerate(tables):
-        if 'End_Time' in t.columns:
+    if data.index.freq is not None:
 
-            end_time = (to_datetime(t.loc[:, 'End_Time']) + data.index.freq).apply(lambda x: x.strftime('%H:%M'))
-            t = t.drop(columns='End_Time')
-            t.insert(3, 'End_Time', end_time)
-            tables[i] = t
+        for i, t in enumerate(tables):
+            if 'End_Time' in t.columns:
+
+                end_time = (to_datetime(t.loc[:, 'End_Time']) + data.index.freq).apply(lambda x: x.strftime('%H:%M'))
+                t = t.drop(columns='End_Time')
+                t.insert(3, 'End_Time', end_time)
+                tables[i] = t
 
     return tables
 
@@ -411,7 +414,7 @@ def export_excel(data, metadata, tables, config):
     s2 = Series(
         index=['Time Period ' + str(f + 1) for f in range(len(flags))],
         data=flags
-    ).str.replace('Flag_', '')
+    ).astype(str).str.replace('Flag_', '')
 
     s3 = Series(
         index=[
@@ -484,7 +487,7 @@ def export_excel(data, metadata, tables, config):
     ])
 
     # Read template
-    file_template = "../data/OutputExcelTemplate_v09_20200922.xlsm"
+    file_template = "data/OutputExcelTemplate_v09_20200922.xlsm"
     wb = load_workbook(file_template, keep_vba=True)
 
     # Write full data
